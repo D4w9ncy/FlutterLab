@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "8335567337",
+    "project_id": "flutterlab-6e6d0",
+    "storage_bucket": "flutterlab-6e6d0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:8335567337:android:1974a4bfbb68b1905a4378",
+        "android_client_info": {
+          "package_name": "com.example.flutterlab"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBdAlf-zgp9bZXOwQOS79DCUU_xDqO0Asc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

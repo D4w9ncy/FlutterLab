@@ -30,6 +30,7 @@ class AppColors {
   // Статуси та акценти
   // Червоний (Прострочено / Помилка / Видалення)
   static const Color danger = Color(0xFFBA1A1A);
+  static const Color error = danger;
   static const Color dangerContainer = Color(0xFFFDE8E8);
   static const Color onDangerContainer = Color(0xFF900B0B);
 

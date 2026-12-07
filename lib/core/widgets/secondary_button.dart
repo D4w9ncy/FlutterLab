@@ -12,6 +12,7 @@ class SecondaryButton extends StatelessWidget {
   final bool isFullWidth;
   final Color? textColor;
   final double height;
+  final bool isLoading;
 
   const SecondaryButton({
     super.key,
@@ -22,36 +23,46 @@ class SecondaryButton extends StatelessWidget {
     this.isFullWidth = false,
     this.textColor,
     this.height = 44.0,
+    this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final effectiveColor = textColor ?? AppColors.primary;
 
-    final Widget buttonContent = Row(
-      mainAxisSize: isFullWidth ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (icon != null) ...[
-          icon!,
-          const SizedBox(width: AppSpacing.sm),
-        ],
-        Text(
-          label,
-          style: AppTypography.button.copyWith(
-            color: effectiveColor,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
+    final Widget buttonContent = isLoading
+        ? SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation<Color>(effectiveColor),
+            ),
+          )
+        : Row(
+            mainAxisSize: isFullWidth ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                icon!,
+                const SizedBox(width: AppSpacing.sm),
+              ],
+              Text(
+                label,
+                style: AppTypography.button.copyWith(
+                  color: effectiveColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          );
 
     if (isOutlined) {
       return SizedBox(
         width: isFullWidth ? double.infinity : null,
         height: height,
         child: OutlinedButton(
-          onPressed: onPressed,
+          onPressed: isLoading ? null : onPressed,
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: AppColors.border),
             shape: RoundedRectangleBorder(

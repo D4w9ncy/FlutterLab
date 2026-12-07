@@ -21,6 +21,8 @@ class AppTextField extends StatefulWidget {
   final TextInputType? keyboardType;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onTap;
+  final FormFieldValidator<String>? validator;
+  final AutovalidateMode? autovalidateMode;
 
   const AppTextField({
     super.key,
@@ -40,6 +42,8 @@ class AppTextField extends StatefulWidget {
     this.keyboardType,
     this.onChanged,
     this.onTap,
+    this.validator,
+    this.autovalidateMode,
   });
 
   @override
@@ -94,6 +98,8 @@ class _AppTextFieldState extends State<AppTextField> {
           keyboardType: widget.keyboardType,
           onChanged: widget.onChanged,
           onTap: widget.onTap,
+          validator: widget.validator,
+          autovalidateMode: widget.autovalidateMode,
           style: AppTypography.body.copyWith(
             color: isFieldDisabled ? AppColors.textSecondary : AppColors.textPrimary,
           ),

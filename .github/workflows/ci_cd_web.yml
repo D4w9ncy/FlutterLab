@@ -1,0 +1,64 @@
+name: Flutter Web CI/CD (Firebase Hosting)
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Середовище збирання (dev або prod)'
+        required: true
+        default: 'prod'
+        type: choice
+        options:
+          - prod
+          - dev
+
+jobs:
+  analyze-test-build-deploy:
+    name: Перевірка, збірка та деплой Web
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Отримання коду з репозиторію
+        uses: actions/checkout@v4
+
+      - name: Налаштування Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Встановлення залежностей
+        run: flutter pub get
+
+      - name: Статичний аналіз коду (flutter analyze)
+        run: flutter analyze
+
+      - name: Запуск модульних та віджет-тестів (flutter test)
+        run: flutter test
+
+      - name: Збирання Flutter Web (${{ inputs.environment || 'prod' }})
+        run: flutter build web --release --dart-define-from-file=env/${{ inputs.environment || 'prod' }}.json
+
+      - name: Збереження артефакту вебзбірки
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-web-${{ inputs.environment || 'prod' }}
+          path: build/web
+
+      - name: Деплой на Firebase Hosting
+        if: github.event_name != 'pull_request'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: flutterlab-6e6d0
+          entryPoint: .

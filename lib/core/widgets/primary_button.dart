@@ -10,6 +10,7 @@ class PrimaryButton extends StatelessWidget {
   final Widget? icon;
   final bool isFullWidth;
   final double height;
+  final bool isLoading;
 
   const PrimaryButton({
     super.key,
@@ -18,6 +19,7 @@ class PrimaryButton extends StatelessWidget {
     this.icon,
     this.isFullWidth = true,
     this.height = 46.0,
+    this.isLoading = false,
   });
 
   @override
@@ -41,7 +43,7 @@ class PrimaryButton extends StatelessWidget {
       width: isFullWidth ? double.infinity : null,
       height: height,
       child: ElevatedButton(
-        onPressed: onPressed,
+        onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.onPrimary,
@@ -51,7 +53,16 @@ class PrimaryButton extends StatelessWidget {
             borderRadius: AppSpacing.borderRadiusPill,
           ),
         ),
-        child: buttonContent,
+        child: isLoading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : buttonContent,
       ),
     );
   }

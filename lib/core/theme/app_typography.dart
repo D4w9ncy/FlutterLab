@@ -51,6 +51,8 @@ class AppTypography {
     color: AppColors.textSecondary,
   );
 
+  static const TextStyle caption = bodySmall;
+
   static const TextStyle label = TextStyle(
     fontSize: 13.0,
     fontWeight: FontWeight.w500,

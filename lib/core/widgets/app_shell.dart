@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../repositories/auth_repository.dart';
+import '../config/app_config.dart';
 import '../data/mock_data.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -108,20 +110,34 @@ class AppShell extends StatelessWidget {
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: AppSpacing.lg),
-                child: InkWell(
-                  onTap: () => context.go('/profile'),
-                  borderRadius: BorderRadius.circular(20),
-                  child: CircleAvatar(
-                    radius: 18,
-                    backgroundColor: AppColors.primaryContainer,
-                    child: const Text(
-                      MockData.userInitials,
-                      style: TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
+                child: ListenableBuilder(
+                  listenable: AuthRepository.instance.userNotifier,
+                  builder: (context, _) {
+                    final user = AuthRepository.instance.currentUser;
+                    final String name = (user?.displayName != null && user!.displayName!.trim().isNotEmpty)
+                        ? user.displayName!.trim()
+                        : (user?.email != null && user!.email!.isNotEmpty ? user.email! : MockData.userName);
+                    final String? photoUrl = user?.photoURL;
+                    final bool hasPhoto = photoUrl != null && photoUrl.trim().startsWith('https://');
+
+                    return InkWell(
+                      onTap: () => context.go('/profile'),
+                      borderRadius: BorderRadius.circular(20),
+                      child: CircleAvatar(
+                        radius: 18,
+                        backgroundColor: AppColors.primaryContainer,
+                        foregroundImage: hasPhoto ? NetworkImage(photoUrl.trim()) : null,
+                        onForegroundImageError: hasPhoto ? (e, s) {} : null,
+                        child: Text(
+                          _getUserInitials(name),
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -188,41 +204,77 @@ class AppShell extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.lg),
               Text(
-                MockData.appName,
+                AppConfig.appTitle,
                 style: AppTypography.subtitle.copyWith(fontSize: 13),
               ),
-            ],
-          ),
-          InkWell(
-            onTap: () => context.go('/profile'),
-            borderRadius: BorderRadius.circular(20),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: AppSpacing.xs,
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    MockData.userName,
-                    style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+              if (AppConfig.isDev) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 2,
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: AppColors.primaryContainer,
-                    child: const Text(
-                      MockData.userInitials,
-                      style: TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
+                  decoration: BoxDecoration(
+                    color: AppColors.warningContainer,
+                    borderRadius: AppSpacing.borderRadiusPill,
+                    border: Border.all(color: AppColors.warning),
+                  ),
+                  child: Text(
+                    'DEV',
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.warning,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 10,
                     ),
                   ),
-                ],
-              ),
-            ),
+                ),
+              ],
+            ],
+          ),
+          ListenableBuilder(
+            listenable: AuthRepository.instance.userNotifier,
+            builder: (context, _) {
+              final user = AuthRepository.instance.currentUser;
+              final String name = (user?.displayName != null && user!.displayName!.trim().isNotEmpty)
+                  ? user.displayName!.trim()
+                  : (user?.email != null && user!.email!.isNotEmpty ? user.email! : MockData.userName);
+              final String? photoUrl = user?.photoURL;
+              final bool hasPhoto = photoUrl != null && photoUrl.trim().startsWith('https://');
+
+              return InkWell(
+                onTap: () => context.go('/profile'),
+                borderRadius: BorderRadius.circular(20),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        name,
+                        style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      CircleAvatar(
+                        radius: 18,
+                        backgroundColor: AppColors.primaryContainer,
+                        foregroundImage: hasPhoto ? NetworkImage(photoUrl.trim()) : null,
+                        onForegroundImageError: hasPhoto ? (e, s) {} : null,
+                        child: Text(
+                          _getUserInitials(name),
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -320,5 +372,15 @@ class AppShell extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static String _getUserInitials(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return 'U';
+    final parts = trimmed.split(RegExp(r'\s+'));
+    if (parts.length >= 2 && parts[0].isNotEmpty && parts[1].isNotEmpty) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    return trimmed[0].toUpperCase();
   }
 }

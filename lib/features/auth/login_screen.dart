@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../bloc/auth/auth_bloc.dart';
+import '../../bloc/auth/auth_event.dart';
+import '../../bloc/auth/auth_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -8,8 +12,9 @@ import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/secondary_button.dart';
+import '../../utils/validators.dart';
 
-/// Екран авторизації (Вхід) згідно з макетом "Вхід.png"
+/// Екран авторизації (Вхід) згідно з макетом "Вхід.png" із використанням BLoC (ЛР5)
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -18,9 +23,10 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _emailController = TextEditingController(text: 'user@пошта.укр');
-  final TextEditingController _passwordController = TextEditingController(text: 'password123');
-  final bool _hasError = false;
+  final _formKey = GlobalKey<FormState>();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -29,9 +35,21 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _onLogin() {
-    // Без бізнес-логіки: перехід на Головну
-    context.go('/home');
+  void _onLogin(BuildContext context) {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _errorMessage = null);
+
+    context.read<AuthBloc>().add(
+          LoginSubmitted(
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+          ),
+        );
+  }
+
+  void _onGoogleLogin(BuildContext context) {
+    setState(() => _errorMessage = null);
+    context.read<AuthBloc>().add(const GoogleLoginSubmitted());
   }
 
   @override
@@ -55,97 +73,138 @@ class _LoginScreenState extends State<LoginScreen> {
                   border: Border.all(color: AppColors.borderLight),
                   boxShadow: AppSpacing.cardShadow,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Логотип та назва
-                    const Center(
-                      child: AppLogo(
-                        iconSize: 42,
-                        isHorizontal: true,
-                        showText: true,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
-
-                    // Заголовок та підзаголовок
-                    const Text(
-                      'Вхід',
-                      style: AppTypography.h1,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    const Text(
-                      'Раді бачити вас знову. Увійдіть до акаунта.',
-                      style: AppTypography.subtitle,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
-
-                    // Поле електронної пошти
-                    AppTextField(
-                      label: 'Електронна пошта',
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Поле пароля (з демонстрацією червоної рамки за потреби)
-                    AppTextField(
-                      label: 'Пароль',
-                      controller: _passwordController,
-                      isPassword: true,
-                      errorText: _hasError ? 'Невірна пошта або пароль' : null,
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-
-                    // Кнопка "Увійти"
-                    PrimaryButton(
-                      label: 'Увійти',
-                      onPressed: _onLogin,
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-
-                    // Розділювач "або"
-                    Row(
-                      children: [
-                        const Expanded(child: Divider()),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                          child: Text(
-                            'або',
-                            style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
-                          ),
+                child: BlocConsumer<AuthBloc, AuthState>(
+                  listener: (context, state) {
+                    if (state is Authenticated) {
+                      context.go('/home');
+                    } else if (state is AuthFailureState) {
+                      setState(() {
+                        _errorMessage = state.message;
+                      });
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(state.message),
+                          backgroundColor: AppColors.error,
                         ),
-                        const Expanded(child: Divider()),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
+                      );
+                    }
+                  },
+                  builder: (context, state) {
+                    final bool isLoading = state is AuthLoading;
 
-                    // Кнопка "Увійти через Google"
-                    SecondaryButton(
-                      label: 'Увійти через Google',
-                      isOutlined: true,
-                      isFullWidth: true,
-                      textColor: AppColors.textPrimary,
-                      icon: _buildGoogleIcon(),
-                      onPressed: _onLogin,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
+                    return Form(
+                      key: _formKey,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Логотип та назва
+                          const Center(
+                            child: AppLogo(
+                              iconSize: 42,
+                              isHorizontal: true,
+                              showText: true,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xxl),
 
-                    // Посилання "Забули пароль?"
-                    SecondaryButton(
-                      label: 'Забули пароль?',
-                      onPressed: () => context.go('/password-recovery'),
-                    ),
-                    const Divider(height: AppSpacing.xxl),
+                          // Заголовок та підзаголовок
+                          const Text(
+                            'Вхід',
+                            style: AppTypography.h1,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          const Text(
+                            'Раді бачити вас знову. Увійдіть до акаунта.',
+                            style: AppTypography.subtitle,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: AppSpacing.xxl),
 
-                    // Посилання "Створити акаунт"
-                    SecondaryButton(
-                      label: 'Створити акаунт',
-                      onPressed: () => context.go('/register'),
-                    ),
-                  ],
+                          // Поле електронної пошти
+                          AppTextField(
+                            label: 'Електронна пошта',
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            validator: Validators.validateEmail,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+
+                          // Поле пароля
+                          AppTextField(
+                            label: 'Пароль',
+                            controller: _passwordController,
+                            isPassword: true,
+                            validator: Validators.validatePassword,
+                          ),
+                          if (_errorMessage != null) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              _errorMessage!,
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.error,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.xl),
+
+                          // Кнопка "Увійти"
+                          PrimaryButton(
+                            label: 'Увійти',
+                            isLoading: isLoading,
+                            onPressed: isLoading ? null : () => _onLogin(context),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+
+                          // Розділювач "або"
+                          Row(
+                            children: [
+                              const Expanded(child: Divider()),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                                child: Text(
+                                  'або',
+                                  style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+                                ),
+                              ),
+                              const Expanded(child: Divider()),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+
+                          // Кнопка "Увійти через Google"
+                          SecondaryButton(
+                            label: 'Увійти через Google',
+                            isOutlined: true,
+                            isFullWidth: true,
+                            textColor: AppColors.textPrimary,
+                            icon: _buildGoogleIcon(),
+                            isLoading: isLoading,
+                            onPressed: isLoading ? null : () => _onGoogleLogin(context),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+
+                          // Посилання "Забули пароль?"
+                          SecondaryButton(
+                            label: 'Забули пароль?',
+                            onPressed: isLoading
+                                ? null
+                                : () => context.go('/password-recovery'),
+                          ),
+                          const Divider(height: AppSpacing.xxl),
+
+                          // Посилання "Створити акаунт"
+                          SecondaryButton(
+                            label: 'Створити акаунт',
+                            onPressed: isLoading
+                                ? null
+                                : () => context.go('/register'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
             ),

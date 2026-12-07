@@ -1,0 +1,8 @@
+{
+  "APP_ENV": "prod",
+  "APP_TITLE": "Органайзер домашніх справ",
+  "ENABLE_LOGGING": false,
+  "SENTRY_TRACES_SAMPLE_RATE": "0.2",
+  "SUPABASE_URL": "https://joexfxcpipxszsysgomr.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_eja5Rvgn2YIQ5MQHQYgo7A_4z3sHHom"
+}
